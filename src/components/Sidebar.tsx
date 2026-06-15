@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Home, Search, Library, Plus, Heart, Music } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { usePlaylists } from "@/context/PlaylistContext";
@@ -16,14 +17,17 @@ export function Sidebar() {
     <div className="flex flex-col h-full">
       <CreatePlaylistModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
 
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <span className="w-8 h-8 rounded-full bg-brand flex items-center justify-center text-white text-sm">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.5 14v-8l6 4-6 4z"/>
-            </svg>
-          </span><span className="text-3xl font-extrabold tracking-tight text-white"><span className="text-brand">सं</span><span>Geet</span></span>
-        </h1>
+      <div className="mb-8 px-1">
+        <Link href="/" className="inline-block">
+          <Image 
+            src="/Sangeet_web.webp" 
+            alt="Sangeet Logo" 
+            width={150} 
+            height={150} 
+            priority 
+            className="rounded-xl shadow-md hover:scale-105 transition-transform duration-300"
+          />
+        </Link>
       </div>
 
       <nav className="flex flex-col gap-4 mb-8">

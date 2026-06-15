@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Music, Mail, Loader2, ArrowRight, ArrowLeft } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 
@@ -39,12 +40,16 @@ export default function ForgotPasswordPage() {
       </div>
 
       <div className="w-full max-w-md z-10">
-        <div className="text-center mb-10">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-brand flex items-center justify-center text-white shadow-lg shadow-brand/20">
-              <Music size={28} fill="currentColor" />
-            </div>
-            <span className="text-3xl font-extrabold tracking-tight text-white">Melody</span>
+        <div className="text-center mb-6">
+          <Link href="/" className="inline-flex flex-col items-center gap-2 mb-4">
+            <Image 
+              src="/Sangeet_web.webp" 
+              alt="Sangeet Logo" 
+              width={160} 
+              height={160} 
+              priority 
+              className="rounded-2xl shadow-lg hover:scale-105 transition-transform duration-300"
+            />
           </Link>
           <h1 className="text-2xl font-bold text-white mb-2">Reset Password</h1>
           <p className="text-text-subdued">Enter your email to receive a reset link</p>

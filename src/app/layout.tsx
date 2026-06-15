@@ -15,8 +15,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Melody | Premium Music Player",
+  title: "Sangeet | Premium Music Player",
   description: "A premium music wrapper web app powered by JioSaavn",
+  icons: {
+    icon: "/Sangeet_web.webp",
+  },
 };
 
 export const viewport = {
