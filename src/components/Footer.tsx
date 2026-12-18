@@ -23,7 +23,7 @@ export function Footer() {
         <a href="/terms" className="hover:text-white transition-colors">Terms & Conditions</a>
         <a href="/privacy" className="hover:text-white transition-colors">Privacy Policy</a>
         <a href="https://coderhimanshu.in" target="_blank" rel="noopener noreferrer" className="hover:text-brand transition-colors">About Developer</a>
-        <a href="#" className="hover:text-white transition-colors">Contact Developer</a>
+        <a href="/contact" className="hover:text-white transition-colors">Contact Developer</a>
       </div>
 
       {/* Copyright & Credit */}

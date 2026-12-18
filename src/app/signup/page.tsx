@@ -24,6 +24,11 @@ export default function SignupPage() {
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}/`,
+          queryParams: {
+            // Force Google to show the account picker + consent screen on every sign-in,
+            // even if the device already has an active Google session/grant.
+            prompt: "select_account consent",
+          },
         },
       });
       if (error) throw error;
