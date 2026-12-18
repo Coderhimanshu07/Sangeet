@@ -23,6 +23,8 @@ const CURATED_PLAYLISTS = [
   { id: "11", title: "EDM Party", description: "Electronic dance anthems", coverUrl: "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?w=500&q=80" },
 ];
 
+
+
 export default function Home() {
   const { playSong } = usePlayer();
   const { user, loading: authLoading } = useAuth();

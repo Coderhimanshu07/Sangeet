@@ -16,6 +16,8 @@ export interface Song {
   audioUrl?: string;
 }
 
+export type RepeatMode = "off" | "all" | "one";
+
 interface PlayerContextType {
   currentSong: Song | null;
   isPlaying: boolean;
@@ -27,6 +29,10 @@ interface PlayerContextType {
   likedSongs: Song[];
   toggleLike: (song: Song) => void;
   isLiked: (songId: string) => boolean;
+  shuffle: boolean;
+  toggleShuffle: () => void;
+  repeatMode: RepeatMode;
+  cycleRepeatMode: () => void;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -39,6 +45,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const [queue, setQueue] = useState<Song[]>([]);
   const [likedSongs, setLikedSongs] = useState<Song[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>("off");
 
   // Load liked songs from Supabase (if logged in) or localStorage
   useEffect(() => {
@@ -52,19 +60,27 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
           setLikedSongs(data.map((row: any) => row.song_data as Song));
         }
       } else {
-        const saved = localStorage.getItem("melody_liked_songs");
-        if (saved) {
-          try {
-            setLikedSongs(JSON.parse(saved));
-          } catch (e) {
-            console.error("Failed to parse liked songs", e);
-          }
-        }
+        setLikedSongs([]);
       }
       setIsLoaded(true);
     }
     loadLikedSongs();
   }, [user]);
+
+  // Hard stop playback when logged out.
+  useEffect(() => {
+    if (!authLoading && !user) {
+      setCurrentSong(null);
+      setIsPlaying(false);
+      setQueue([]);
+      const audio = getAudio();
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    }
+  }, [user, authLoading]);
 
   // Save liked songs to localStorage as fallback when not logged in
   useEffect(() => {
@@ -73,22 +89,24 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [likedSongs, isLoaded, user]);
 
-  const playSong = (song: Song, newQueue?: Song[]) => {
-    if (!user && !authLoading) {
-      router.push("/login");
-      return;
-    }
+  const startSong = (song: Song) => {
     setCurrentSong(song);
     setIsPlaying(true);
-    if (newQueue) {
-      setQueue(newQueue);
-    }
     const audio = getAudio();
     if (audio && song.audioUrl) {
       audio.src = song.audioUrl;
       audio.load();
       audio.play().catch(() => {});
     }
+  };
+
+  const playSong = (song: Song, newQueue?: Song[]) => {
+    if (!user && !authLoading) {
+      router.push("/login");
+      return;
+    }
+    if (newQueue) setQueue(newQueue);
+    startSong(song);
   };
 
   const togglePlayPause = () => {
@@ -111,34 +129,59 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const playNext = () => {
     if (!currentSong || queue.length === 0) return;
     const currentIndex = queue.findIndex((s) => s.id === currentSong.id);
-    if (currentIndex !== -1 && currentIndex < queue.length - 1) {
-      const nextSong = queue[currentIndex + 1];
-      setCurrentSong(nextSong);
-      setIsPlaying(true);
+
+    if (repeatMode === "one") {
       const audio = getAudio();
-      if (audio && nextSong.audioUrl) {
-        audio.src = nextSong.audioUrl;
-        audio.load();
+      if (audio) {
+        audio.currentTime = 0;
         audio.play().catch(() => {});
+      }
+      setIsPlaying(true);
+      return;
+    }
+
+    if (shuffle) {
+      const candidates = queue.filter((s) => s.id !== currentSong.id);
+      const pool = candidates.length > 0 ? candidates : queue;
+      const nextSong = pool[Math.floor(Math.random() * pool.length)];
+      startSong(nextSong);
+      return;
+    }
+
+    if (currentIndex !== -1 && currentIndex < queue.length - 1) {
+      startSong(queue[currentIndex + 1]);
+    } else if (repeatMode === "all" && queue.length > 0) {
+      startSong(queue[0]);
+    } else {
+      setIsPlaying(false);
+      const audio = getAudio();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
       }
     }
   };
 
   const playPrevious = () => {
     if (!currentSong || queue.length === 0) return;
+    const audio = getAudio();
+    if (audio && audio.currentTime > 3) {
+      audio.currentTime = 0;
+      return;
+    }
     const currentIndex = queue.findIndex((s) => s.id === currentSong.id);
     if (currentIndex > 0) {
-      const prevSong = queue[currentIndex - 1];
-      setCurrentSong(prevSong);
-      setIsPlaying(true);
-      const audio = getAudio();
-      if (audio && prevSong.audioUrl) {
-        audio.src = prevSong.audioUrl;
-        audio.load();
-        audio.play().catch(() => {});
-      }
+      startSong(queue[currentIndex - 1]);
+    } else if (repeatMode === "all" && queue.length > 0) {
+      startSong(queue[queue.length - 1]);
+    } else if (audio) {
+      audio.currentTime = 0;
     }
   };
+
+  const toggleShuffle = () => setShuffle((s) => !s);
+  const cycleRepeatMode = () =>
+    setRepeatMode((m) => (m === "off" ? "all" : m === "all" ? "one" : "off"));
 
   const toggleLike = useCallback(async (song: Song) => {
     setLikedSongs((prev) => {
@@ -183,6 +226,10 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         likedSongs,
         toggleLike,
         isLiked,
+        shuffle,
+        toggleShuffle,
+        repeatMode,
+        cycleRepeatMode,
       }}
     >
       {children}

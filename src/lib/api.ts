@@ -6,9 +6,16 @@ function generateUniqueCover(songId: string, index = 0): string {
   return `https://picsum.photos/seed/${songId}_${index}/300`;
 }
 
-export async function fetchSongsByQuery(query: string, limit = 30): Promise<Song[]> {
+export async function fetchSongsByQuery(
+  query: string,
+  limit = 30,
+  signal?: AbortSignal,
+): Promise<Song[]> {
   try {
-    const response = await fetch(`${API_BASE}/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`);
+    const response = await fetch(
+      `${API_BASE}/search/songs?query=${encodeURIComponent(query)}&limit=${limit}`,
+      { signal },
+    );
     if (!response.ok) throw new Error("Network response was not ok");
     const json = await response.json();
 
@@ -18,6 +25,7 @@ export async function fetchSongsByQuery(query: string, limit = 30): Promise<Song
     }
     return [];
   } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return [];
     console.error("Error fetching songs:", error);
     return [];
   }

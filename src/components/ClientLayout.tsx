@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Sidebar } from "./Sidebar";
 import { MobileMenuOverlay } from "./MobileMenuOverlay";
 import { BottomPlayer } from "./BottomPlayer";
@@ -8,24 +9,52 @@ import { Footer } from "./Footer";
 import { PlayerProvider } from "@/context/PlayerContext";
 import { PlaylistProvider } from "@/context/PlaylistContext";
 import { ToastProvider } from "./Toast";
-import { Menu, Search, User, LogOut } from "lucide-react";
+import { Menu, User, LogOut } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { SearchBar } from "./SearchBar";
+
+const AUTH_PAGES = new Set([
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+]);
+
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/privacy",
+  "/terms",
+  "/contact",
+]);
 
 export function ClientLayout({ children }: { children: React.ReactNode }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user, signOut } = useAuth();
+  const { user, loading, signOut } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
-  const handleUserClick = () => {
-    if (user) {
-      // For now, let's just show a simple logout or go to profile
-      // For simplicity, let's make it logout on click or show a small menu
-      // I'll implement a logout button separately or just redirect to login if not authenticated
-    } else {
-      router.push("/login");
+  const isPublicPath = PUBLIC_PATHS.has(pathname);
+  const isAuthPage = AUTH_PAGES.has(pathname);
+
+  useEffect(() => {
+    if (!loading && !user && !isPublicPath) {
+      router.replace("/login");
     }
+  }, [loading, user, isPublicPath, router]);
+
+  useEffect(() => {
+    if (!loading && user && isAuthPage) {
+      router.replace("/");
+    }
+  }, [loading, user, isAuthPage, router]);
+
+  const handleLogout = async () => {
+    setIsMobileMenuOpen(false);
+    await signOut();
   };
 
   return (
@@ -58,28 +87,9 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
               </button>
             </div>
 
-            {/* Desktop Navigation / Search Area */}
-            <div className="flex-1 flex items-center gap-4 ml-4 md:ml-0 max-w-md">
-              <div className="relative w-full">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-text-subdued" size={18} />
-                <form 
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const formData = new FormData(e.currentTarget);
-                    const query = formData.get("q")?.toString() || "";
-                    if (query.trim()) {
-                      window.location.href = `/search?q=${encodeURIComponent(query.trim())}`;
-                    }
-                  }}
-                >
-                  <input 
-                    name="q"
-                    type="text" 
-                    placeholder="What do you want to play?" 
-                    className="w-full bg-bg-elevated rounded-full py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-brand hover:bg-bg-highlight transition-colors"
-                  />
-                </form>
-              </div>
+            {/* Search Area */}
+            <div className="ml-4 flex-1 max-w-md md:ml-0">
+              <SearchBar />
             </div>
 
             <div className="flex items-center ml-4 gap-3">
@@ -89,7 +99,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
                     {user.user_metadata?.full_name || user.email}
                   </span>
                   <button 
-                    onClick={() => signOut()}
+                    onClick={handleLogout}
                     className="w-8 h-8 rounded-full bg-bg-elevated flex items-center justify-center hover:bg-bg-highlight hover:text-red-500 transition-colors"
                     title="Logout"
                   >
@@ -116,10 +126,12 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
           </main>
         </div>
         
-        {/* Bottom Player (visible on all screens) */}
-        <div className="absolute bottom-0 left-0 right-0 z-50">
-          <BottomPlayer />
-        </div>
+        {/* Bottom Player (keep mounted while logged in so playback doesn't stop on navigation) */}
+        {user && !isAuthPage && (
+          <div className="absolute bottom-0 left-0 right-0 z-50">
+            <BottomPlayer />
+          </div>
+        )}
       </div>
         </ToastProvider>
       </PlaylistProvider>

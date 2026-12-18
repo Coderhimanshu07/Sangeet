@@ -2,7 +2,9 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { getAudio } from "@/lib/audio";
 
 interface AuthContextType {
   user: User | null;
@@ -17,6 +19,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
     // Check active sessions and sets the user
@@ -30,19 +33,62 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     getSession();
 
     // Listen for changes on auth state (logged in, signed out, etc.)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       setLoading(false);
+
+      if (event === "SIGNED_OUT") {
+        try {
+          const audio = getAudio();
+          if (audio) {
+            audio.pause();
+            audio.removeAttribute("src");
+            audio.load();
+          }
+        } catch {
+          // ignore audio cleanup errors
+        }
+        router.replace("/login");
+      }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [router]);
+
+  useEffect(() => {
+    if (!loading && !user) {
+      try {
+        const audio = getAudio();
+        if (audio) {
+          audio.pause();
+          audio.removeAttribute("src");
+          audio.load();
+        }
+      } catch {
+        // ignore audio cleanup errors
+      }
+    }
+  }, [loading, user]);
 
   const signOut = async () => {
+    try {
+      const audio = getAudio();
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+    } catch {
+      // ignore audio cleanup errors
+    }
+
     await supabase.auth.signOut();
+    setSession(null);
+    setUser(null);
+    router.replace("/login");
   };
 
   return (

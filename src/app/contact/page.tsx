@@ -85,21 +85,21 @@ export default function ContactPage() {
               <div className="mb-2 flex items-center gap-2 text-brand">
                 <Mail size={16} />
                 <span className="text-[11px] font-semibold uppercase tracking-[0.18em]">
-                  Prefer plain email?
+                  Want any help?
                 </span>
               </div>
               <a
-                href="mailto:info@coderhimanshu.in"
+                href="mailto:help@coderhimanshu.in"
                 className="inline-flex items-center gap-2 text-lg font-bold text-white transition-colors hover:text-brand sm:text-xl"
               >
-                info@coderhimanshu.in
+                help@coderhimanshu.in
                 <ArrowUpRight
                   size={18}
                   className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 />
               </a>
               <p className="mt-2 text-xs text-text-subdued">
-                The fastest way to reach me outside the app.
+                Reach out anytime — I&apos;ll get back to you.
               </p>
             </div>
 
